@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>热点轮动雷达 · 本地版</title>
+<meta name="theme-color" content="#0E9384">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --bg:#F4F6F8; --panel:#FFF; --line:#E4E7EC; --ink:#101828; --mut:#667085;
+  --teal:#0E9384; --teal-soft:#E7F4F2; --red:#D93F3F; --red-soft:#FBECEC;
+  --green:#1A9C6B; --green-soft:#E9F6F0; --amber:#D99A00; --amber-soft:#FCF4E3;
+  --blue:#5B8FF9; --blue-soft:#EDF2FE; --gray-soft:#F1F3F5;
+  --r:14px; --sh:0 1px 2px rgba(16,24,40,.04),0 6px 18px rgba(16,24,40,.05);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+.mono{font-family:"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.up{color:var(--red)} .down{color:var(--green)} .flat{color:var(--mut)}
+a{color:var(--teal);text-decoration:none}
+
+header.top{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.95);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1240px;margin:0 auto;padding:12px 18px;display:flex;
+  align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.dot{width:12px;height:12px;border-radius:4px;background:linear-gradient(135deg,#0E9384,#4FC3B8);
+  box-shadow:0 0 0 4px rgba(14,147,132,.12)}
+.brand h1{font-size:19px;font-weight:700;letter-spacing:.5px}
+.brand .sub{font-size:12px;color:var(--mut)}
+.meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+  background:var(--gray-soft);color:#475467;font-size:12px;white-space:nowrap}
+.chip.idx{background:#fff;border:1px solid var(--line);box-shadow:var(--sh)}
+nav.tabs{position:sticky;top:57px;z-index:29;background:rgba(244,246,248,.94);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.tabs-in{max-width:1240px;margin:0 auto;padding:8px 18px;display:flex;gap:6px;overflow-x:auto}
+.tabs-in::-webkit-scrollbar{display:none}
+.tab-btn{border:1px solid transparent;background:transparent;color:#475467;padding:7px 16px;
+  border-radius:999px;font-size:14px;cursor:pointer;white-space:nowrap;transition:.15s}
+.tab-btn:hover{background:#fff;border-color:var(--line)}
+.tab-btn[aria-selected="true"]{background:var(--ink);color:#fff;font-weight:600}
+main{max-width:1240px;margin:0 auto;padding:16px 18px 40px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:var(--sh);padding:16px 18px}
+.panel-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.panel-h h2{font-size:15px;font-weight:700}
+.hint{font-size:12px;color:var(--mut)}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}
+.g32{grid-template-columns:2.15fr minmax(300px,1fr)}
+@media(max-width:900px){.g2,.g32{grid-template-columns:1fr}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px;margin-bottom:14px}
+.surge-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.surge-row{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
+.surge-row .tm{font-variant-numeric:tabular-nums;color:#98A2B3;font-size:12px;width:42px}
+.surge-row b{font-weight:700}
+.surge-row .sp{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700;color:#D93F3F}
+.hour-chart{display:flex;align-items:flex-end;gap:3px;height:150px;padding-top:6px}
+.hour-bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;font-size:10px;color:#98A2B3}
+.hour-bar i{display:block;width:100%;background:linear-gradient(180deg,#2AA88A,#1A9C6B);border-radius:3px 3px 0 0;min-height:2px}
+.hour-bar span{font-variant-numeric:tabular-nums}
+.kw-cloud{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0}
+.kw-chip{background:#E9F7F3;border:1px solid #CBE9E1;color:#0F7C63;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:600}
+.kw-chip em{font-style:normal;font-weight:400;color:#5B8B7E;margin-left:4px;font-size:12px}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 13px;box-shadow:var(--sh)}
+.stat .k{font-size:12px;color:var(--mut);margin-bottom:2px}
+.stat .v{font-size:20px;font-weight:700;letter-spacing:-.3px}
+.stat .s{font-size:11px;color:var(--mut)}
+.callout{background:linear-gradient(90deg,#0E9384,#37B3A3);color:#fff;border-radius:12px;
+  padding:12px 16px;margin-bottom:14px;font-size:13.5px;line-height:1.6}
+.callout b{font-weight:700}
+.themes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:1000px){.themes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.themes{grid-template-columns:1fr}}
+.theme{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;transition:.15s}
+.theme:hover{border-color:var(--teal);box-shadow:0 4px 16px rgba(14,147,132,.10)}
+.theme .t1{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.theme .nm{font-weight:700;font-size:14px}
+.theme .pc{font-weight:700;font-size:15px}
+.theme .row3{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.badge{font-size:11px;padding:2px 7px;border-radius:999px;background:var(--gray-soft);color:#475467;white-space:nowrap}
+.badge.hot{background:var(--red-soft);color:var(--red)}
+.badge.teal{background:var(--teal-soft);color:var(--teal)}
+.badge.amber{background:var(--amber-soft);color:#9A6B00}
+.badge.blue{background:var(--blue-soft);color:#2F54EB}
+.theme .lead{margin-top:8px;font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:3px}
+.lead span{display:flex;justify-content:space-between}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid #F1F3F5}
+th{font-size:12px;color:var(--mut);font-weight:600;cursor:pointer;user-select:none;position:sticky;top:0;background:#fff}
+th:first-child,td:first-child{text-align:left}
+th:nth-child(2),td:nth-child(2){text-align:left}
+tbody tr:hover{background:#FAFBFC}
+.tag{font-size:11px;padding:1px 6px;border-radius:6px}
+.t-活跃{background:var(--red-soft);color:var(--red)}
+.t-发酵{background:var(--amber-soft);color:#9A6B00}
+.t-平淡{background:var(--gray-soft);color:#667085}
+.t-退潮{background:var(--green-soft);color:var(--green)}
+.hot-list{max-height:430px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.hot-row{display:grid;grid-template-columns:22px 1fr auto auto;gap:8px;align-items:center;
+  padding:6px 4px;border-bottom:1px dashed #F1F3F5;font-size:13px}
+.hot-row .rk{color:var(--mut);font-size:12px;text-align:center}
+.hot-row .nm{overflow:hidden;text-overflow:ellipsis}
+.hot-row .why{grid-column:2/-1;font-size:11px;color:var(--mut);line-height:1.4}
+.pred{display:grid;grid-template-columns:1.1fr 1.2fr;gap:16px;align-items:start}
+@media(max-width:760px){.pred{grid-template-columns:1fr}}
+.pred-main{background:var(--teal-soft);border-radius:12px;padding:14px}
+.pred-main .big{font-size:22px;font-weight:700;color:var(--teal)}
+.pred-stocks{display:flex;flex-direction:column;gap:8px}
+.pred-stock{display:flex;justify-content:space-between;border:1px solid var(--line);
+  border-radius:10px;padding:8px 12px;background:#fff}
+.trend-switch{display:flex;gap:6px;margin-left:auto}
+.ts-btn{border:1px solid var(--line);background:#fff;color:#475467;border-radius:999px;
+  padding:4px 12px;font-size:12px;cursor:pointer}
+.ts-btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.trend-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media(max-width:1000px){.trend-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.trend-cards{grid-template-columns:1fr}}
+.tcard{border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff}
+.tcard .tt{font-size:12.5px;font-weight:600;margin-bottom:4px;display:flex;justify-content:space-between}
+.hm{display:grid;gap:3px;font-size:11px;min-width:720px}
+.hm-row{display:grid;gap:3px;align-items:center}
+.hm-cell{border-radius:4px;text-align:center;padding:3px 0;color:#fff;font-size:9.5px;font-variant-numeric:tabular-nums}
+.hm-name{font-size:11.5px;color:#344054;padding-right:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-legend{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--mut);margin-top:8px}
+.hm-legend i{width:16px;height:10px;border-radius:3px;display:inline-block}
+.form-legend{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.form-row{display:grid;grid-template-columns:1fr auto;gap:8px;padding:7px 6px;border-bottom:1px dashed #F1F3F5;
+  cursor:pointer;font-size:13px;align-items:center}
+.form-row:hover{background:#FAFBFC}
+.form-row.on{background:var(--teal-soft)}
+.form-row .l{display:flex;gap:8px;align-items:center;overflow:hidden}
+.chart{width:100%;height:200px}
+.movers{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.movers{grid-template-columns:1fr}}
+.mv-item{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #F1F3F5;font-size:13px}
+.zt-levels{display:flex;flex-direction:column;gap:10px}
+.lvl{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.lvl-h{background:#FAFBFC;padding:8px 12px;font-size:13px;font-weight:700;display:flex;
+  justify-content:space-between;border-bottom:1px solid var(--line)}
+.lvl-h .n{color:var(--red)}
+.lvl-b{padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px}
+.zt-chip{border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:12.5px;background:#fff;display:flex;gap:6px;align-items:center}
+.zt-chip .m{color:var(--mut);font-size:11px}
+.zc-grid{display:flex;flex-direction:column;gap:8px}
+.zc{border:1px solid var(--line);border-radius:10px;padding:8px 11px;background:#fff}
+.zc .h{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:3px}
+.zc .s{font-size:11.5px;color:var(--mut);line-height:1.5}
+.bf-chart{width:100%;height:190px}
+.bf-cap{display:flex;gap:16px;font-size:11.5px;color:var(--mut);margin-top:6px}
+.bf-cap i{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:4px}
+.anom-warn{background:var(--red-soft);color:var(--red);border-radius:10px;padding:9px 12px;font-size:12.5px;margin-bottom:10px}
+.anom-sum{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.anom-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(max-width:760px){.anom-list{grid-template-columns:1fr}}
+.anom{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff;font-size:12.5px}
+.anom .h{display:flex;justify-content:space-between;font-weight:600;margin-bottom:4px}
+.anom .d{display:flex;gap:10px;color:var(--mut);font-size:11.5px;flex-wrap:wrap}
+.news-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:700px){.news-grid{grid-template-columns:1fr}}
+.news-card{border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:#fff}
+.news-card .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.news-card .nm{font-weight:700}
+.news-card .meta2{font-size:11.5px;color:var(--mut);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap}
+.news-item{padding:8px 0;border-bottom:1px dashed #F1F3F5;font-size:13px;display:flex;gap:10px}
+.news-item .tm{color:var(--mut);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.plat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:700px){.plat-grid{grid-template-columns:1fr}}
+.plat{display:flex;flex-direction:column;gap:2px}
+.plat .ph{font-size:13px;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between}
+.plat-row{display:grid;grid-template-columns:20px 1fr auto;gap:8px;padding:5px 0;
+  border-bottom:1px dashed #F1F3F5;font-size:13px}
+.weight-bars{display:flex;flex-direction:column;gap:10px}
+.wb{display:grid;grid-template-columns:92px 1fr 48px;gap:10px;align-items:center;font-size:12.5px}
+.wb .bar{height:10px;border-radius:6px;background:var(--gray-soft);overflow:hidden}
+.wb .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#0E9384,#4FC3B8)}
+.stack{display:flex;height:26px;border-radius:8px;overflow:hidden;margin-bottom:10px}
+.stack i{display:block;height:100%}
+.fleg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--mut);margin-bottom:10px}
+.fleg span{display:flex;align-items:center;gap:5px}
+.fleg b{width:10px;height:10px;border-radius:3px;display:inline-block}
+.note{font-size:11.5px;color:var(--mut);line-height:1.6;background:#FAFBFC;border-radius:8px;padding:9px 11px;margin-top:10px}
+.regime-big{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+.regime-big .lbl{font-size:24px;font-weight:700}
+.regime-big .ic{font-size:13px;color:var(--mut)}
+.fam{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed #F1F3F5;font-size:13px}
+.fam .n{display:flex;gap:8px;align-items:center}
+.fam .c{font-weight:700}
+footer{max-width:1240px;margin:0 auto;padding:6px 18px 40px;font-size:11.5px;color:var(--mut);line-height:1.7}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(16,24,40,.9);
+  color:#fff;font-size:12.5px;padding:8px 14px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;z-index:99}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <span class="dot"></span>
+      <div>
+        <h1>热点轮动雷达 <span class="sub">本地版</span></h1>
+        <div class="sub">题材热度 / 轮动 / 连板 / 热榜 / 因子 · 本机自建数据管线</div>
+      </div>
+    </div>
+    <div class="meta">
+      <span class="chip" id="meta-date">数据日 —</span>
+      <span class="chip" id="meta-gen">—</span>
+      <span class="chip idx" id="idx-chip">指数 —</span>
+      <span class="chip" id="meta-refresh">—</span>
+    </div>
+  </div>
+</header>
+<nav class="tabs">
+  <div class="tabs-in" id="tabs">
+    <button class="tab-btn" data-tab="hot" aria-selected="true">今日热点</button>
+    <button class="tab-btn" data-tab="rotation">轮动追踪</button>
+    <button class="tab-btn" data-tab="zt">连板梯队</button>
+    <button class="tab-btn" data-tab="news">题材热榜</button>
+    <button class="tab-btn" data-tab="factor">因子透视</button>
+    <button class="tab-btn" data-tab="daily">24h汇总</button>
+  </div>
+</nav>
+<main>
+  <section class="tab-panel" id="tab-hot">
+    <div class="stats" id="stat-strip"></div>
+    <div class="callout" id="verdict" hidden></div>
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-h">
+        <h2>主线题材</h2>
+        <span class="hint">板块名对齐同花顺概念热榜 · 按综合分排序 · 领涨为板块涨幅前三</span>
+      </div>
+      <div class="themes" id="theme-grid"></div>
+    </div>
+    <div class="grid g32">
+      <div class="panel">
+        <div class="panel-h"><h2>板块量化榜</h2><span class="hint">点击表头排序 · 形态为近 30 日 K 线归类</span></div>
+        <div class="tbl-wrap">
+          <table><thead><tr id="board-head"></tr></thead><tbody id="board-body"></tbody></table>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h2>全市场热股榜</h2><span class="hint">同花顺小时榜 · 前 40</span></div>
+        <div class="hot-list" id="hot-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="tab-rotation" hidden>
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-h"><h2>今日预判 · 主线与个股</h2><span class="hint">快讯热度 + 热股 + 量化因子 → 主线板块 → 动量个股</span></div>
+      <div class="pred" id="pred"></div>
+    </div>
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-h">
+        <h2>热榜板块 · Top 5 轮动走势</h2>
+        <div class="trend-switch" id="trend-switch">
+          <button class="ts-btn on" data-mode="rank">排名走势</button>
+          <button class="ts-btn" data-mode="score">综合分走势</button>
+        </div>
+      </div>
+      <div class="hint" style="margin:-4px 0 10px">按 20 日综合分均值排序 · 折线为本项目口径的 20 日综合排名（越靠上越热）</div>
+      <div class="trend-cards" id="trend-cards"></div>
+    </div>
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-h"><h2>近 20 日热度日历</h2><span class="hint">行 = 板块 · 格内数字 = 当日综合排名 · 颜色越深越靠前</span></div>
+      <div style="overflow-x:auto"><div class="hm" id="heatmap"></div></div>
+      <div class="hm-legend" id="hm-legend"></div>
+    </div>
+    <div class="grid g2" style="margin-bottom:14px">
+      <div class="panel">
+        <div class="panel-h"><h2>板块 K 线形态 · 榜单</h2><span class="hint">近 30 日走势归类 · 点击查看</span></div>
+        <div class="form-legend" id="form-dist"></div>
+        <div id="form-list" style="max-height:330px;overflow:auto"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h2 id="kline-title">形态明细</h2><span class="hint" id="kline-meta"></span></div>
+        <div class="chart" id="kline-chart"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><h2>今日排名变化</h2><span class="hint">按综合分较上一交易日变化</span></div>
+      <div class="movers" id="movers"></div>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="tab-zt" hidden>
+    <div class="stats" id="zt-stats" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div>
+    <div class="grid g32">
+      <div class="panel">
+        <div class="panel-h"><h2>连板梯队</h2><span class="hint" id="zt-date-hint"></span></div>
+        <div class="zt-levels" id="zt-levels"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h2>涨停概念分布</h2><span class="hint">当日涨停个股所属概念（≥2 家）</span></div>
+        <div class="zc-grid" id="zt-concepts"></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-h"><h2>盘口异动雷达</h2><span class="hint">全市场 5 分钟涨速前 12 · 火箭发射 / 快速拉升代理口径</span></div>
+      <div class="surge-list" id="surge-list"></div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-h"><h2>近 20 日涨停 vs 跌停家数</h2><span class="hint">红柱向上 = 涨停 · 绿柱向下 = 跌停</span></div>
+      <div class="bf-chart" id="zt-bars"></div>
+      <div class="bf-cap">
+        <span><i style="background:linear-gradient(180deg,#E15454,#D93F3F)"></i>涨停家数（向上）</span>
+        <span><i style="background:linear-gradient(0deg,#1A9C6B,#3FBF8F)"></i>跌停家数（向下）</span>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-h"><h2>热门股异动监控</h2><span class="hint">10 日涨幅 / 30 日涨幅 · 距「10 日 100%」严重异动阈值的距离</span></div>
+      <div class="anom-warn" id="anom-warn" hidden></div>
+      <div class="anom-sum" id="anom-sum"></div>
+      <div class="anom-list" id="anom-list"></div>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="tab-news" hidden>
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-h"><h2>今日题材热榜 · 今天炒什么</h2><span class="hint" id="today-hint">同花顺概念热榜 · 热度 / 涨停家数 / 上榜天数</span></div>
+      <div class="news-grid" id="today-grid"></div>
+    </div>
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-h"><h2>7×24 快讯</h2><span class="hint">同花顺快讯 · 最近 15 条</span></div>
+      <div id="news-list"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><h2>平台热股榜</h2><span class="hint">同花顺小时榜 / 东方财富人气榜</span></div>
+      <div class="plat-grid" id="plat"></div>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="tab-factor" hidden>
+    <div class="grid g2" style="margin-bottom:14px">
+      <div class="panel">
+        <div class="panel-h"><h2>综合评分权重</h2><span class="hint">本地口径，权重之和 100%</span></div>
+        <div class="weight-bars" id="weight-bars"></div>
+        <div class="note">综合分 = 各因子横截面 z 值加权。z 值以当日全市场概念板块为样本，正值表示强于同期板块平均。</div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h2>因子库构成</h2><span class="hint" id="lib-total"></span></div>
+        <div class="stack" id="lib-stack"></div>
+        <div class="fleg" id="lib-legend"></div>
+        <div class="note">量价 / 波动 / 情绪 / 市场四类可由公开行情直算；「需外部数据」含财务、行业景气、北向、L2 资金等本地无法直算的类别，仅作口径参照。</div>
+      </div>
+    </div>
+    <div class="grid g2">
+      <div class="panel">
+        <div class="panel-h"><h2>因子状态 · 动量 vs 反转</h2><span class="hint">近 40 日 IC 序列（5 日动量 → 次日收益，Spearman）</span></div>
+        <div class="regime-big"><span class="lbl" id="regime-lbl">—</span><span class="ic" id="regime-ic"></span></div>
+        <div class="chart" id="ic-chart"></div>
+        <div class="note" id="regime-note"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h2>主流因子家族</h2><span class="hint">可用 = 本看板可直算</span></div>
+        <div id="family-list"></div>
+        <div class="note">Alpha158（Qlib 标准量价特征集）共 158 个特征：滚动统计 124 个、价格 20 个、量能 9 个、K 线形态 5 个。</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="tab-daily" hidden>
+    <div class="grid g2" style="margin-bottom:14px">
+      <div class="panel">
+        <div class="panel-h"><h2>24 小时快讯节奏</h2><span class="hint" id="daily-hint">同花顺 7×24 逐小时条数</span></div>
+        <div class="hour-chart" id="hour-chart"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><h2>高频关键词</h2><span class="hint">当日快讯标题命中次数</span></div>
+        <div class="kw-cloud" id="kw-cloud"></div>
+        <div class="note">关键词来自公开快讯标题的字面匹配，仅反映信息热度，不代表板块强弱。</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><h2>数据源与口径</h2><span class="hint" id="health-hint">全链路状态透明披露</span></div>
+      <div class="tbl-wrap">
+        <table><thead><tr><th>数据源</th><th>状态</th><th>条数</th><th>说明</th></tr></thead>
+        <tbody id="health-body"></tbody></table>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  数据来源：东方财富概念板块行情与日 K、东方财富涨停/跌停/炸板池、同花顺概念热榜与小时热股榜、同花顺 7×24 快讯 ·
+  仅概念题材，行业与统计类板块已剔除 ·
+  所有「发酵 / 退潮 / 预判 / 异动」均为公开行情的量化代理信号，不构成投资建议。
+</footer>
+<div id="toast"></div>
+<script src="data.js?v=2"></script>
+<script src="app.js?v=2"></script>
+</body>
+</html>

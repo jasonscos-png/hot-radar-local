@@ -1,0 +1,9 @@
+{
+  "name": "热点轮动雷达 · 本地版",
+  "short_name": "轮动雷达",
+  "start_url": "./index.html#hot",
+  "display": "standalone",
+  "background_color": "#F4F6F8",
+  "theme_color": "#0E9384",
+  "icons": []
+}
