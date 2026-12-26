@@ -498,6 +498,7 @@
 
   renderAll();
   bindTabs();
+  reload();  // 首屏加载后立刻取一次最新（页面静态资源可能被 CDN 缓存）
   bindTrend();
   function tickCountdown() {
     const chip = $("meta-refresh");
@@ -507,9 +508,6 @@
     chip.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} 后刷新`;
     if (left <= 0) {
       nextAt = Date.now() + (Number((D.meta || {}).refresh_interval_sec) || 180) * 1000;
-    { const iv = Number((D.meta || {}).refresh_interval_sec) || 180;
-      const ch = $("meta-refresh");
-      if (ch) ch.textContent = `${Math.floor(iv / 60)}:${String(iv % 60).padStart(2, "0")} 后刷新`; }
       reload();
     }
   }
